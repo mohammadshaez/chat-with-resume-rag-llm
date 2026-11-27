@@ -1,7 +1,7 @@
 """Smoke test the vector store.
 
 Usage:
-    python3 -m ingestion.verify
+    python -m ingestion.verify
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def main() -> None:
     print(f"Collection size: {len(ids)} chunks\n")
 
     if not ids:
-        raise SystemExit("Store is empty. Run: python3 -m ingestion.build_index")
+        raise SystemExit("Store is empty. Run: python -m ingestion.build_index")
 
     for q in QUERIES:
         print(f"--- query: {q!r} ---")

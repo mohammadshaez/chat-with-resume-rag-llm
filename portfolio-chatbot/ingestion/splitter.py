@@ -1,5 +1,11 @@
+"""Split documents into overlapping chunks suitable for embedding / retrieval."""
+from __future__ import annotations
+
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+_DEFAULT_SEPARATORS = ["\n\n", "\n", ". ", " ", ""]
+_WEB_SEPARATORS = ["\n## ", "\n### ", "\n\n", "\n", ". ", " ", ""]
 
 
 def split_documents(
@@ -7,13 +13,10 @@ def split_documents(
     chunk_size: int,
     chunk_overlap: int,
 ) -> list[Document]:
-    """
-    Split documents into overlapping chunks suitable for embedding / retrieval.
+    """Split documents into overlapping chunks.
 
-    Uses RecursiveCharacterTextSplitter, which tries progressively finer
-    separators (paragraphs -> lines -> sentences -> words) so we only fall
-    back to hard character splits when necessary. This preserves semantic
-    boundaries far better than a naive character splitter.
+    Web documents (metadata['source'] == 'web') use heading-aware separators
+    and have their page title prepended to the first chunk of each page.
     """
     if chunk_overlap >= chunk_size:
         raise ValueError(
@@ -21,18 +24,32 @@ def split_documents(
             f"chunk_size ({chunk_size})"
         )
 
-    splitter = RecursiveCharacterTextSplitter(
+    default_splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
-        # Order matters: try double-newline first (paragraphs),
-        # then single newline, then sentences, then words, then chars.
-        separators=["\n\n", "\n", ". ", " ", ""],
-        # Keep the separator attached to the preceding chunk so sentences
-        # don't get orphaned at chunk boundaries.
+        separators=_DEFAULT_SEPARATORS,
         keep_separator=True,
         length_function=len,
-        # Adds `chunk_index` to each chunk's metadata (handy for debugging).
+        add_start_index=True,
+    )
+    web_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        separators=_WEB_SEPARATORS,
+        keep_separator=True,
+        length_function=len,
         add_start_index=True,
     )
 
-    return splitter.split_documents(docs)
+    splits: list[Document] = []
+    for doc in docs:
+        if doc.metadata.get("source") == "web":
+            doc_chunks = web_splitter.split_documents([doc])
+            title = str(doc.metadata.get("title") or doc.metadata.get("path") or "").strip()
+            if doc_chunks and title and not doc_chunks[0].page_content.startswith(title):
+                doc_chunks[0].page_content = f"{title}\n\n{doc_chunks[0].page_content}"
+            splits.extend(doc_chunks)
+        else:
+            splits.extend(default_splitter.split_documents([doc]))
+
+    return splits

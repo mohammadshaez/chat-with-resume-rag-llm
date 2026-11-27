@@ -1,6 +1,7 @@
 """Load raw sources into LangChain Documents with clean metadata."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
@@ -47,6 +48,7 @@ def load_documents(raw_dir: Path) -> list[Document]:
             continue
 
         for d in loaded:
+            d.page_content = re.sub(r"\s+", " ", d.page_content).strip()
             d.metadata["source"] = path.name
             if d.metadata.get("page") is None:
                 d.metadata["page"] = 0
@@ -60,4 +62,15 @@ def load_documents(raw_dir: Path) -> list[Document]:
             "Add resume.pdf, website.txt, or projects.md."
         )
 
+    return docs
+
+
+def load_all(raw_dir: Path, include_web: bool = True) -> list[Document]:
+    """Load local raw_dir documents and optionally append live website documents."""
+    from app.config import settings
+    from ingestion.web_loader import load_web_documents
+
+    docs = load_documents(raw_dir)
+    if include_web:
+        docs.extend(load_web_documents(settings.website_base_url))
     return docs
