@@ -1,0 +1,19 @@
+# Render Blueprint for the Portfolio Chatbot API (FastAPI + Chroma + OpenAI).
+# In Render: New -> Blueprint -> pick this repo. You'll be asked for OPENAI_API_KEY.
+services:
+  - type: web
+    name: portfolio-chatbot-api
+    runtime: python
+    plan: free
+    rootDir: portfolio-chatbot
+    # The vector store is gitignored, so build it on every deploy.
+    # build_index fails the deploy if nothing gets indexed.
+    buildCommand: pip install -r requirements.txt && python -m ingestion.build_index
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      # The only setting you need to provide. Everything else is tuned in app/config.py.
+      - key: OPENAI_API_KEY
+        sync: false

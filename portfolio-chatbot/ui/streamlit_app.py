@@ -9,7 +9,19 @@ from collections.abc import Iterator
 import httpx
 import streamlit as st
 
-API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
+
+
+def _api_url() -> str:
+    """API_URL from Streamlit secrets (Streamlit Cloud), then env, then localhost."""
+    try:
+        if "API_URL" in st.secrets:
+            return str(st.secrets["API_URL"])
+    except Exception:  # no secrets.toml locally; the error type varies by version
+        pass
+    return os.getenv("API_URL", "http://localhost:8000")
+
+
+API_URL = _api_url().rstrip("/")
 
 st.set_page_config(page_title="Chat with my resume", page_icon="💬")
 st.title("Chat with my resume")
@@ -30,7 +42,8 @@ def _stream_chat(session_id: str, message: str) -> Iterator[str]:
         "POST",
         f"{API_URL}/chat",
         json={"session_id": session_id, "message": message},
-        timeout=60.0,
+        # Generous: a sleeping free-tier backend can take ~1 minute to wake up.
+        timeout=httpx.Timeout(120.0, connect=90.0),
     ) as response:
         if response.status_code != 200:
             detail = response.read().decode("utf-8", errors="replace")

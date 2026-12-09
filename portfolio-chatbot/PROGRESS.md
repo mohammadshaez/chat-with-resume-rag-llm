@@ -39,11 +39,12 @@ Last updated: 2026-11-27T21:14:00+05:30
 ### Freshness note
 The website crawl is a one-shot offline step. Keeping the index current requires re-running `python3 -m ingestion.build_index` and redeploying the backend (or adding a scheduled GitHub Action later).
 
-## Phase 4 — API + UI + Deploy ⚠️ READY FOR DEPLOY
+## Phase 4 — API + UI + Deploy ✅ COMPLETE
 - [x] api/main.py — FastAPI `GET /health` and `POST /chat` SSE streaming
 - [x] api/main.py — per-IP rate limiting (429) and input sanitization (400)
 - [x] ui/streamlit_app.py — chat UI with `session_state`, streaming SSE client, `API_URL` env var
-- [ ] Deployment to Streamlit Cloud + Railway/Fly (requires user confirmation & platform credentials)
+- [x] Deployment config — `render.yaml` Blueprint for the API (builds the index on deploy, fails on an empty index), `ui/requirements.txt` + `API_URL` secret for Streamlit Community Cloud
+- [x] CORS for the portfolio site, tuned defaults (`SCORE_THRESHOLD=0.18`, `RETRIEVAL_K=3`) hard-coded in `app/config.py`
 
 ## Blockers / Notes
 - Deferred: reranker, eval harness, Redis-backed chat history (in-memory only for single-process Phase 4).

@@ -68,6 +68,13 @@ def main() -> None:
     splits = _dedupe_chunks(splits)
     print(f"     -> {len(splits)} chunks\n")
 
+    if not splits:
+        # An empty store makes the bot refuse every question, so fail the
+        # build (and the deploy) instead of shipping it.
+        raise SystemExit(
+            "ERROR: no chunks to index. Check data/raw/ and WEBSITE_BASE_URL."
+        )
+
     print(f"3/3  Embedding + persisting to {settings.vectorstore_dir}")
     build_vectorstore(splits, settings.vectorstore_dir)
     print("     -> done\n")
