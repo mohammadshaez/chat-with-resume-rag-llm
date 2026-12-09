@@ -83,6 +83,18 @@ class TestAPI(unittest.TestCase):
         finally:
             settings.api_rate_limit = orig_limit
 
+    def test_cors_allows_configured_origin_only(self) -> None:
+        allowed = settings.cors_origin_list[0]
+        preflight = {"Access-Control-Request-Method": "POST"}
+
+        ok = self.client.options("/chat", headers={"Origin": allowed, **preflight})
+        self.assertEqual(ok.headers.get("access-control-allow-origin"), allowed)
+
+        other = self.client.options(
+            "/chat", headers={"Origin": "https://evil.example", **preflight}
+        )
+        self.assertIsNone(other.headers.get("access-control-allow-origin"))
+
 
 if __name__ == "__main__":
     unittest.main()

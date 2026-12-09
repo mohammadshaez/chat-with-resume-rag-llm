@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from langchain_core.documents import Document
 
@@ -84,6 +85,20 @@ class TestSplitterAndDedupe(unittest.TestCase):
         deduped_chunks = _dedupe_chunks(chunks)
         self.assertEqual(len(deduped_chunks), 2)
 
+
+
+class TestBuildIndex(unittest.TestCase):
+    def test_build_fails_when_nothing_to_index(self) -> None:
+        from ingestion import build_index
+
+        with patch("ingestion.build_index.load_all", return_value=[]), patch(
+            "ingestion.build_index.build_vectorstore"
+        ) as build, patch("sys.argv", ["build_index", "--no-web"]):
+            with self.assertRaises(SystemExit) as ctx:
+                build_index.main()
+
+        self.assertIn("no chunks", str(ctx.exception.code))
+        build.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

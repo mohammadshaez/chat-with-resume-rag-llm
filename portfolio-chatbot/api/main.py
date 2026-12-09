@@ -7,6 +7,7 @@ from collections import defaultdict, deque
 from collections.abc import Iterator
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from app.chain import build_chain
@@ -16,6 +17,12 @@ from app.schemas import ChatRequest
 from ingestion.embedder import load_vectorstore
 
 app = FastAPI(title="Portfolio Chatbot API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 # Module-level singletons loaded once at startup
 _vectorstore = load_vectorstore(settings.vectorstore_dir)
